@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native build directories
+android/
+ios/
+
+# Environment and secrets
+.env
+.env.local
+.env.production
+google-service-account.json
+
+# Keystores
+*.jks
+*.keystore
+*.p12
+*.key
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Metro bundler
+.metro-health-check*
