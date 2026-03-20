@@ -47,6 +47,7 @@ function PremiumModal({ onClose }) {
           } catch (e) {
             setLoading(false);
             setError('Failed to finalize purchase. Please try restoring.');
+            Alert.alert('IAP Debug', 'finishTransaction error: ' + (e?.message || String(e)));
           }
         },
         onPurchaseError: (err) => {
@@ -57,17 +58,31 @@ function PremiumModal({ onClose }) {
             return;
           }
           setError(err?.message || 'Purchase failed. Please try again.');
+          Alert.alert('IAP Debug', 'onPurchaseError: ' + JSON.stringify(err, null, 2));
         },
       })
     : null;
+
+  // Log connection state for debugging
+  useEffect(() => {
+    if (iap) {
+      Alert.alert('IAP Status', 'Connected: ' + String(iap.connected));
+    } else {
+      Alert.alert('IAP Status', 'useIAP hook not loaded — iap is null');
+    }
+  }, [iap?.connected]);
 
   // Fetch product info for real price
   useEffect(() => {
     if (!iap?.connected) return;
 
-    iap.fetchProducts({ skus: [PREMIUM_SKU], type: 'in-app' }).catch(() => {
-      // Silently fail — use default price
-    });
+    iap.fetchProducts({ skus: [PREMIUM_SKU], type: 'in-app' })
+      .then(() => {
+        Alert.alert('IAP Debug', 'Products fetched: ' + JSON.stringify(iap.products?.map(p => p.productId)));
+      })
+      .catch((err) => {
+        Alert.alert('IAP Debug', 'fetchProducts failed: ' + (err?.message || String(err)));
+      });
   }, [iap?.connected]);
 
   // Update price from fetched products
@@ -99,12 +114,19 @@ function PremiumModal({ onClose }) {
 
     // ── Real purchase ──
     try {
-      await iap.requestPurchase({
-        request: {
-          google: { skus: [PREMIUM_SKU] },
-        },
-        type: 'in-app',
-      });
+      // Timeout after 15s if Google Play doesn't respond
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Purchase timed out. Google Play may not be responding.')), 15000)
+      );
+      await Promise.race([
+        iap.requestPurchase({
+          request: {
+            google: { skus: [PREMIUM_SKU] },
+          },
+          type: 'in-app',
+        }),
+        timeout,
+      ]);
       // Result handled in onPurchaseSuccess / onPurchaseError callbacks
     } catch (err) {
       setLoading(false);
@@ -115,6 +137,7 @@ function PremiumModal({ onClose }) {
         return;
       }
       setError(err?.message || 'Purchase failed.');
+      Alert.alert('IAP Debug', 'requestPurchase error: ' + (err?.message || String(err)));
     }
   }, [iap, onClose]);
 
